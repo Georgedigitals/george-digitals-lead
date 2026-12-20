@@ -10,7 +10,7 @@ import {
 
 const PROMPT_DOWNLOAD_URL =
   (import.meta.env.VITE_PROMPT_DOWNLOAD_URL as string | undefined)?.trim() ||
-  '/Offline-First-POS-Prompt-Pack.docx';
+  'https://docs.google.com/document/d/1xHhDyI8A_tDwDR9voMdUS9QJ5EH0-fuc9sfmFFKAcHU/edit?tab=t.0#heading=h.d7yr35b59fvq';
 
 const CONTACT_URL = (import.meta.env.VITE_CONTACT_URL as string | undefined)?.trim() || '';
 
@@ -131,10 +131,11 @@ export function App() {
               <a
                 className="btn btn--primary"
                 href={PROMPT_DOWNLOAD_URL}
-                download="Offline-First-POS-Prompt-Pack.docx"
+                target="_blank"
+                rel="noreferrer"
               >
                 <Download size={18} aria-hidden="true" />
-                Download Phase 0–10 Prompt Pack
+                Open Phase 0–10 Prompt Pack (Google Docs)
               </a>
 
               {CONTACT_URL && (

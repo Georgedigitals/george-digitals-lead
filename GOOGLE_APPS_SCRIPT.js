@@ -14,7 +14,7 @@
  * 7. Paste that URL into Vercel as GOOGLE_SHEETS_WEBHOOK_URL.
  */
 
-var PROMPT_LINK = 'https://YOUR-VERCEL-DOMAIN.vercel.app/Offline-First-POS-Prompt-Pack.docx';
+var PROMPT_LINK = 'https://docs.google.com/document/d/1xHhDyI8A_tDwDR9voMdUS9QJ5EH0-fuc9sfmFFKAcHU/edit?tab=t.0#heading=h.d7yr35b59fvq';
 var CONTACT_LINK = 'https://wa.me/YOUR_PHONE_NUMBER';
 
 function doPost(e) {
