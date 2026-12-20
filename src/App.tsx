@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useMemo, useState, type FormEvent } from 'react';
 import {
   ArrowRight,
   Briefcase,
@@ -7,20 +7,20 @@ import {
   GraduationCap,
   Sparkles,
 } from 'lucide-react';
-
-const PROMPT_DOWNLOAD_URL =
-  (import.meta.env.VITE_PROMPT_DOWNLOAD_URL as string | undefined)?.trim() ||
-  'https://docs.google.com/document/d/1xHhDyI8A_tDwDR9voMdUS9QJ5EH0-fuc9sfmFFKAcHU/edit?tab=t.0#heading=h.d7yr35b59fvq';
+import { resolvePromptPack } from './prompts';
 
 const CONTACT_URL = (import.meta.env.VITE_CONTACT_URL as string | undefined)?.trim() || '';
 
 function getSourceFromUrl(): string {
-  if (typeof window === 'undefined') return 'pos-youtube-video';
+  if (typeof window === 'undefined') return 'pos-video';
   const params = new URLSearchParams(window.location.search);
-  return params.get('source')?.trim() || 'pos-youtube-video';
+  return params.get('source')?.trim() || 'pos-video';
 }
 
 export function App() {
+  const source = useMemo(() => getSourceFromUrl(), []);
+  const pack = useMemo(() => resolvePromptPack(source), [source]);
+
   const [firstName, setFirstName] = useState('');
   const [email, setEmail] = useState('');
   const [role, setRole] = useState<'student' | 'client'>('student');
@@ -43,7 +43,7 @@ export function App() {
           email,
           role,
           website,
-          source: getSourceFromUrl(),
+          source: pack.id,
         }),
       });
       const data = (await res.json().catch(() => ({}))) as {
@@ -69,48 +69,24 @@ export function App() {
         <section>
           <span className="badge">
             <Sparkles size={14} aria-hidden="true" />
-            Free Download · Phase 0–10 Prompt Pack
+            {pack.badge}
           </span>
 
           <h1 className="hero-title">
-            Build a Real Offline POS &amp; Inventory App — <em>all you need</em>
+            {pack.titleMain} — <em>{pack.titleItalic}</em>
           </h1>
 
-          <p className="hero-sub">
-            Get the exact step-by-step Phase 0 to Phase 10 Master Prompt Pack used on{' '}
-            <strong>George Digital</strong> to build a white-label POS system that sells, prints
-            receipts, and auto-syncs with zero internet.
-          </p>
+          <p className="hero-sub">{pack.subtitle}</p>
 
           <ul className="feature-list">
-            <li className="feature-item">
-              <CheckCircle2 className="feature-icon" size={18} aria-hidden="true" />
-              <span>
-                <strong>Complete Phase 0–10 Prompts:</strong> Copy, direct your AI step-by-step,
-                and avoid broken toy apps.
-              </span>
-            </li>
-            <li className="feature-item">
-              <CheckCircle2 className="feature-icon" size={18} aria-hidden="true" />
-              <span>
-                <strong>Offline-First + Idempotent Sync:</strong> IndexedDB local writes, zero
-                duplicate sales, and append-only stock ledger rules.
-              </span>
-            </li>
-            <li className="feature-item">
-              <CheckCircle2 className="feature-icon" size={18} aria-hidden="true" />
-              <span>
-                <strong>Production Retail Features:</strong> Owner/Manager/Cashier RBAC, 58mm/80mm
-                receipts, barcodes, shifts &amp; reports.
-              </span>
-            </li>
-            <li className="feature-item">
-              <CheckCircle2 className="feature-icon" size={18} aria-hidden="true" />
-              <span>
-                <strong>Instant Access:</strong> Download immediately on the next screen + receive
-                a backup copy straight to your inbox.
-              </span>
-            </li>
+            {pack.features.map((feat) => (
+              <li key={feat.bold} className="feature-item">
+                <CheckCircle2 className="feature-icon" size={18} aria-hidden="true" />
+                <span>
+                  <strong>{feat.bold}</strong> {feat.text}
+                </span>
+              </li>
+            ))}
           </ul>
         </section>
 
@@ -124,18 +100,18 @@ export function App() {
               <h2 className="card-title">Your Prompt Pack Is Ready</h2>
               <p className="card-sub" style={{ marginBottom: 4 }}>
                 {emailed
-                  ? `We just sent a copy to ${email}. You can also download it immediately below:`
-                  : `Your request is saved! Click below to download the Phase 0–10 Prompt Pack immediately:`}
+                  ? `We just sent a copy to ${email}. You can also open it immediately below:`
+                  : `Your request is saved! Click below to open your Prompt Pack immediately:`}
               </p>
 
               <a
                 className="btn btn--primary"
-                href={PROMPT_DOWNLOAD_URL}
+                href={pack.docUrl}
                 target="_blank"
                 rel="noreferrer"
               >
                 <Download size={18} aria-hidden="true" />
-                Open Phase 0–10 Prompt Pack (Google Docs)
+                {pack.buttonLabel}
               </a>
 
               {CONTACT_URL && (
@@ -161,8 +137,7 @@ export function App() {
             <>
               <h2 className="card-title">Get Instant Access (Free)</h2>
               <p className="card-sub">
-                Enter your first name and email below to unlock the Phase 0–10 Prompt Pack
-                immediately.
+                Enter your first name and email below to unlock the prompt pack immediately.
               </p>
 
               <form className="form" onSubmit={handleSubmit}>
