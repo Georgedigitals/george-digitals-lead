@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
   ArrowRight,
   Briefcase,
@@ -7,7 +7,7 @@ import {
   GraduationCap,
   Sparkles,
 } from 'lucide-react';
-import { resolvePromptPack } from './prompts';
+import { resolvePromptPack, type PromptPackConfig } from './prompts';
 
 const CONTACT_URL = (import.meta.env.VITE_CONTACT_URL as string | undefined)?.trim() || '';
 
@@ -17,9 +17,21 @@ function getSourceFromUrl(): string {
   return params.get('source')?.trim() || 'pos-video';
 }
 
+function parseBullet(raw: string): { bold: string; text: string } {
+  const colonIdx = raw.indexOf(':');
+  if (colonIdx > 0 && colonIdx < 48) {
+    return {
+      bold: raw.slice(0, colonIdx + 1).trim(),
+      text: raw.slice(colonIdx + 1).trim(),
+    };
+  }
+  return { bold: '', text: raw.trim() };
+}
+
 export function App() {
   const source = useMemo(() => getSourceFromUrl(), []);
-  const pack = useMemo(() => resolvePromptPack(source), [source]);
+  const fallbackPack = useMemo(() => resolvePromptPack(source), [source]);
+  const [pack, setPack] = useState<PromptPackConfig>(fallbackPack);
 
   const [firstName, setFirstName] = useState('');
   const [email, setEmail] = useState('');
@@ -29,6 +41,48 @@ export function App() {
   const [error, setError] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
   const [emailed, setEmailed] = useState(false);
+
+  // Pull live prompt writeup & Google Docs link from the Google Sheets "Prompts" tab
+  useEffect(() => {
+    let active = true;
+    fetch(`/api/prompt?source=${encodeURIComponent(source)}`)
+      .then((r) => r.json())
+      .then(
+        (data: {
+          ok?: boolean;
+          prompt?: {
+            source?: string;
+            headline?: string;
+            subtitle?: string;
+            bullets?: string[];
+            docUrl?: string;
+          };
+        }) => {
+          if (!active || !data.ok || !data.prompt || !data.prompt.headline) return;
+          const p = data.prompt;
+          setPack((prev) => ({
+            ...prev,
+            id: p.source || prev.id,
+            badge: 'Free Download · Master Prompt Pack',
+            titleMain: p.headline || prev.titleMain,
+            titleItalic: 'all you need',
+            subtitle:
+              p.subtitle ||
+              'Get the exact step-by-step Master Prompt Pack used on George Digital to direct AI and build production-ready software.',
+            buttonLabel: 'Open Master Prompt Pack (Google Docs)',
+            docUrl: p.docUrl || prev.docUrl,
+            features:
+              p.bullets && p.bullets.length > 0 ? p.bullets.map(parseBullet) : prev.features,
+          }));
+        },
+      )
+      .catch(() => {
+        // Keep fast local fallback silently
+      });
+    return () => {
+      active = false;
+    };
+  }, [source]);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -79,11 +133,12 @@ export function App() {
           <p className="hero-sub">{pack.subtitle}</p>
 
           <ul className="feature-list">
-            {pack.features.map((feat) => (
-              <li key={feat.bold} className="feature-item">
+            {pack.features.map((feat, idx) => (
+              <li key={idx} className="feature-item">
                 <CheckCircle2 className="feature-icon" size={18} aria-hidden="true" />
                 <span>
-                  <strong>{feat.bold}</strong> {feat.text}
+                  {feat.bold ? <strong>{feat.bold} </strong> : null}
+                  {feat.text}
                 </span>
               </li>
             ))}
