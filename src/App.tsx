@@ -43,7 +43,7 @@ export function App() {
           email,
           role,
           website,
-          source: pack.id,
+          source,
         }),
       });
       const data = (await res.json().catch(() => ({}))) as {
